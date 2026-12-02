@@ -7,7 +7,7 @@ public class AutoClicker : MonoBehaviour
     private float _interval = 1f; // 때리는 간격(초)
 
     private Capybara _capybara; // 때릴 카피바라
-    private float _elpsed;
+    private float _elapsed;
 
     private void Awake()
     {
@@ -28,14 +28,15 @@ public class AutoClicker : MonoBehaviour
         }
 
         // 지난 시간을 계산한다.
-        _elpsed += Time.deltaTime;
+        _elapsed += Time.deltaTime;
 
-        if (_elpsed < _interval)
+        if (_elapsed < _interval)
         {
             return;
         }
 
-        _capybara.Hit(1);
-        _elpsed = 0f;
+        // 시간을 0으로 돌리고 자동 파워만큼 때린다.
+        _elapsed = 0f;
+        _capybara.Hit(GameManager.Instance.AutoPower);
     }
 }
