@@ -19,10 +19,4 @@
 ## or put your custom commands -------------------
 #echo 'Husky.Net is awesome!'
 
-if [ -f ClickerGame.sln ]; then
-    SOLUTION=ClickerGame.sln
-else
-    SOLUTION=ClickerGame.slnx
-fi
-
-dotnet format "$SOLUTION" --verify-no-changes --severity warn --include Assets/02.Scripts/
+dotnet format Tools/Lint/Lint.csproj --verify-no-changes --severity warn
