@@ -6,7 +6,7 @@ public class UI_Currency : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI _goldText;
 
-    private void OnEnable()
+    private void Start()
     {
         // 골드 변경 이벤트를 구독한다.
         GameManager.Instance.OnGoldChanged += Refresh;
@@ -15,7 +15,7 @@ public class UI_Currency : MonoBehaviour
         Refresh();
     }
 
-    private void OnDisable()
+    private void OnDestroy()
     {
         // 인스턴스가 이미 사라졌으면 해제할 것이 없다.
         if (GameManager.Instance == null)
