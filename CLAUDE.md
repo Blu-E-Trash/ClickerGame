@@ -4,7 +4,7 @@
 
 ## 게임
 
-세로 화면(1080×2400) 2D 클리커다. 카피바라를 눌러 골드를 벌고, 골드로 업그레이드를 산다. Unity 6000.3.22f1과 URP 2D Renderer를 기준으로 하며, 씬은 Assets/00_Scene/GameScene.unity 하나다.
+세로 화면(1080×2400) 2D 클리커다. 카피바라를 눌러 골드를 벌고, 골드로 업그레이드를 산다. Unity 6000.3.22f1과 URP 2D Renderer를 기준으로 하며, 씬은 Assets/01.Scenes에 둔다.
 
 ## 범위
 
@@ -27,8 +27,24 @@
 
 ## 파일 자리
 
-- 새 에셋은 Assets 아래의 기존 번호 폴더에 둔다. 스크립트는 Assets/01_Script, 기획 값은 Assets/07_Data에 둔다.
-- 프리팹은 Assets/02_Prefab의 Ingame(Stage, Capybara, Duck, DamageFloater)과 UI(HUD, UI_UpgradeItem, UI_Login, UI_AttendancePopup)로 나눈다. Assets/04_Animation의 클립과 Animator Controller는 요청 없이 고치지 않는다.
+- 새 에셋은 Assets 아래의 기존 번호 폴더에 둔다.
+
+| 폴더 | 넣는 것 |
+| --- | --- |
+| Assets/01.Scenes | 씬 |
+| Assets/02.Scripts | C# 스크립트 |
+| Assets/03.Prefabs | 프리팹 |
+| Assets/04.Images | 스프라이트·이미지 |
+| Assets/05.Models | 모델 |
+| Assets/06.Sounds | 사운드 |
+| Assets/07.Animations | 애니메이션 클립·Animator Controller |
+| Assets/08.Fonts | 글꼴·TMP 글꼴 에셋 |
+| Assets/09.Materials | 머티리얼 |
+| Assets/10.Shaders | 셰이더 |
+| Assets/11.ScriptableObjects | 기획 값(ScriptableObject) |
+| Assets/Settings | URP·Input System 설정 |
+
+- 프리팹은 Assets/03.Prefabs의 Ingame(Stage, Capybara, Duck, DamageFloater)과 UI(HUD, UI_UpgradeItem, UI_Login, UI_AttendancePopup)로 나눈다. Assets/07.Animations의 클립과 Animator Controller는 요청 없이 고치지 않는다.
 - GameScene의 Hierarchy는 --- Manager ---, --- Click ---, --- Game ---, --- UI --- 네 묶음이다. 새 오브젝트도 맞는 묶음 아래에 둔다. Main Camera와 Global Light 2D는 묶음 밖에, BGM은 Manager 아래에, EventSystem은 UI 아래에 있다.
 - Stage, Capybara, Duck 프리팹은 --- Game --- 아래에 있다. Capybara의 루트에 Box Collider 2D가 있고 자식 Visual에 Sprite Renderer와 Animator가 있다.
 - Unity가 생성한 파일과 폴더(*.csproj, *.sln, Library, Temp, Logs, UserSettings)는 손으로 고치지 않는다. 씬·프리팹 수정과 에셋 이동은 Unity Editor에서 하고 .meta 파일은 에셋과 함께 관리한다.
@@ -36,7 +52,7 @@
 ## UI
 
 - 제공 UI 프리팹과 자식 이름을 그대로 사용한다. 코드로 UI를 새로 만들지 않는다.
-- uGUI와 TextMeshPro를 사용한다. 기본 TMP 글꼴 대신 Assets/06_Font의 LILITAONE-REGULAR와 ONE-Mobile-POP SDF 에셋을 쓰고 세로 화면에서 배치를 확인한다.
+- uGUI와 TextMeshPro를 사용한다. 기본 TMP 글꼴 대신 Assets/08.Fonts의 LILITAONE-REGULAR와 ONE-Mobile-POP SDF 에셋을 쓰고 세로 화면에서 배치를 확인한다.
 
 ## 입력
 
@@ -66,5 +82,7 @@ Unity에서 더 지키는 것:
 ## 작업 방식
 
 - 요청받은 범위 밖의 파일을 고치지 않는다.
+- 커밋 메시지는 `type: 설명` 형식(Conventional Commits)으로 쓴다. type은 feat, fix, refactor, chore, docs, test, asset 등이다.
+- 커밋 전에 `dotnet format Tools/Lint/Lint.csproj --verify-no-changes --severity warn`으로 코드 규칙을 검사한다. 검사 대상은 Assets/02.Scripts다.
 - 코드를 고친 뒤에는 Console에 컴파일 오류가 없는지 확인한다.
 - 코드 리뷰는 Docs/CodeReviewGuide.md의 기준을 따른다.
