@@ -1,8 +1,9 @@
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Pool;
 
-// 클릭 지점에 대미지 숫자를 띄워 올리고 흐리게 지운 뒤 스스로 사라지는 플로터.
+// 클릭 지점에 대미지 숫자를 띄워 올리고 흐리게 지운 뒤 풀로 돌아가는 플로터.
 public class DamageFloater : MonoBehaviour
 {
     [Header("참조")]
@@ -22,6 +23,13 @@ public class DamageFloater : MonoBehaviour
     [SerializeField] private float _fadeDelay = 0.4f;
 
     private Sequence _sequence;
+    private IObjectPool<DamageFloater> _pool;
+
+    // 연출이 끝났을 때 돌아갈 풀을 정한다. 풀 없이 만들면 끝날 때 스스로 지워진다.
+    public void SetPool(IObjectPool<DamageFloater> pool)
+    {
+        _pool = pool;
+    }
 
     public void Show(ClickInfo clickInfo)
     {
@@ -37,7 +45,7 @@ public class DamageFloater : MonoBehaviour
         Color color = isManual ? _manualColor : _autoColor;
         float targetScale = isManual ? _manualScale : _autoScale;
 
-        // 시작 상태(불투명, 작은 크기)로 맞춘다.
+        // 시작 상태(불투명, 작은 크기)로 맞춘다. 재사용할 때도 여기서 처음 상태로 돌아간다.
         color.a = 1f;
         _damageText.color = color;
         transform.localScale = Vector3.one * targetScale * _startScaleRatio;
@@ -49,14 +57,31 @@ public class DamageFloater : MonoBehaviour
         _sequence.Insert(0f, transform.DOMoveY(clickInfo.HitPosition.y + _riseDistance, _riseDuration).SetEase(Ease.Linear));
         _sequence.Insert(_fadeDelay, DOTween.ToAlpha(() => _damageText.color, value => _damageText.color = value, 0f, fadeDuration));
 
-        // 연출이 끝나면 오브젝트를 지운다.
-        _sequence.OnComplete(() => Destroy(gameObject));
+        // 연출이 끝나면 풀로 돌려보낸다.
+        _sequence.OnComplete(Finish);
     }
 
-    private void OnDestroy()
+    private void OnDisable()
     {
-        // 오브젝트가 먼저 사라지면 남은 Tween을 끊는다.
+        // 풀로 돌아가거나 지워질 때 남은 Tween을 끊는다.
         KillSequence();
+    }
+
+    // 연출을 마치고 풀로 돌아가거나, 풀이 없으면 스스로 지워진다.
+    private void Finish()
+    {
+        // 끝난 Sequence는 비워 둔다.
+        _sequence = null;
+
+        // 풀이 있으면 돌려주고, 없으면 지운다.
+        if (_pool != null)
+        {
+            _pool.Release(this);
+        }
+        else
+        {
+            Destroy(gameObject);
+        }
     }
 
     // 진행 중인 Sequence를 끊고 비운다.

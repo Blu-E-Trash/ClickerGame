@@ -9,7 +9,7 @@
 ## 범위
 
 - 만드는 것: 카피바라 클릭, 오리 자동 공격, 골드와 젬, 손맛 연출과 대미지 플로터, 업그레이드 5종, 이메일 로그인과 회원가입, 출석체크 7칸, 게임 서버 저장
-- 만들지 않는 것: 피버, 동료 3종과 동료 탭, 상점·결제·광고, 룰렛·퀘스트, 랭킹·공지·펀챗, 소셜 로그인, 보너스 카피바라, 오브젝트 풀링, 통계 화면
+- 만들지 않는 것: 피버, 동료 3종과 동료 탭, 상점·결제·광고, 룰렛·퀘스트, 랭킹·공지·펀챗, 소셜 로그인, 보너스 카피바라, 통계 화면
 - 요청에 없는 기능은 추가하지 않는다.
 
 ## 용어
@@ -85,6 +85,7 @@ Unity에서 더 지키는 것:
 - 골드는 `GameManager.AddGold`로만 바꾼다. 화면은 `OnGoldChanged`를 구독해 바뀔 때만 다시 그리고, `Update`에서 값을 읽지 않는다.
 - 새 연출을 추가할 때는 `IFeedback` 구현 컴포넌트를 더하고 `Capybara`, `FeedbackContainer`, `IFeedback`을 고치지 않는다. 순서는 `add-feedback` Skill을 따른다.
 - 화면에 보이는 큰 숫자는 `ToFormattedString()`으로 적는다.
+- 타격마다 생기는 연출 오브젝트(대미지 숫자, 타격 이펙트)는 `Instantiate`/`Destroy`하지 않고 `UnityEngine.Pool.ObjectPool`로 재사용한다. 풀은 그 오브젝트를 만드는 피드백이 갖고, 오브젝트는 연출이 끝나면 풀에 돌려준다.
 - C# 파일을 만들거나 고친 뒤에는 `dotnet format Tools/Lint/Lint.csproj --verify-no-changes --severity warn`을 돌려 통과시킨다.
 
 ## 작업 방식
