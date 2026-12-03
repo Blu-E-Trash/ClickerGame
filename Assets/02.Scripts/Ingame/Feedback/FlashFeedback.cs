@@ -19,7 +19,7 @@ public class FlashFeedback : MonoBehaviour, IFeedback
         _originalColor = _spriteRenderer.color;
     }
 
-    public void PlayFeedback()
+    public void PlayFeedback(ClickInfo clickInfo)
     {
         // 이전 색 Tween을 끊는다.
         _spriteRenderer.DOKill();

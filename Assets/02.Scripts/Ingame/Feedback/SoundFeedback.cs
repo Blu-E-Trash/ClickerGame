@@ -16,7 +16,7 @@ public class SoundFeedback : MonoBehaviour, IFeedback
         _audioSource = GetComponent<AudioSource>();
     }
 
-    public void PlayFeedback()
+    public void PlayFeedback(ClickInfo clickInfo)
     {
         // 피치를 최소와 최대 사이에서 뽑는다.
         _audioSource.pitch = Random.Range(_minPitch, _maxPitch);
