@@ -78,11 +78,12 @@ Unity에서 더 지키는 것:
 - 인스펙터로 내보낼 필드는 [SerializeField] private _camelCase로 쓴다. public 필드를 쓰지 않는다.
 - Awake, Update 같은 Unity 메서드에도 private을 적는다.
 - 코드에 한국어 주석을 단다. 클래스 위에 무엇을 하는 클래스인지 한 줄, 메서드 안에는 단계마다 한 줄을 적는다.
+- 매니저 싱글톤은 `SingletonBehaviour<T>`를 상속한다. 초기화는 `Awake` 대신 `OnAwake`를 재정의해 넣는다.
 
 ## 인게임 구조
 
 - 대미지는 모두 `Capybara.Hit(ClickInfo)` 한 곳으로 들어간다. 입력을 받는 클래스는 `ClickInfo`를 만들어 `Hit`에 넘기기만 하고, 골드를 직접 바꾸거나 연출을 직접 부르지 않는다.
-- 골드는 `GameManager.AddGold`로만 바꾼다. 화면은 `OnGoldChanged`를 구독해 바뀔 때만 다시 그리고, `Update`에서 값을 읽지 않는다.
+- 재화는 `CurrencyManager`로만 바꾼다. 화면은 `CurrencyManager`의 이벤트를 구독해 바뀔 때만 다시 그리고, `Update`에서 값을 읽지 않는다.
 - 새 연출을 추가할 때는 `IFeedback` 구현 컴포넌트를 더하고 `Capybara`, `FeedbackContainer`, `IFeedback`을 고치지 않는다. 순서는 `add-feedback` Skill을 따른다.
 - 화면에 보이는 큰 숫자는 `ToFormattedString()`으로 적는다.
 - 타격마다 생기는 연출 오브젝트(대미지 숫자, 타격 이펙트)는 `Instantiate`/`Destroy`하지 않고 `UnityEngine.Pool.ObjectPool`로 재사용한다. 풀은 그 오브젝트를 만드는 피드백이 갖고, 오브젝트는 연출이 끝나면 풀에 돌려준다.
