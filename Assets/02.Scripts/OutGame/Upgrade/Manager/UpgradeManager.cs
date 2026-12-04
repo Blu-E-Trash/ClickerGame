@@ -9,13 +9,18 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 
     private Upgrade[] _upgrades;
 
+    private IUpgradeRepository _repository;
+
     // 레벨이 오를 때마다 오른 뒤의 업그레이드를 담아 호출되는 이벤트.
     public event Action<Upgrade> OnUpgradeChanged;
 
     protected override void OnAwake()
     {
-        // 표의 줄마다 레벨 0의 업그레이드를 만든다.
-        _upgrades = CreateUpgrades(_specTable);
+        // 레벨을 저장하고 불러올 저장소를 만든다.
+        _repository = new PlayerPrefsUpgradeRepository();
+
+        // 표의 줄마다 저장된 레벨의 업그레이드를 만든다.
+        _upgrades = CreateUpgrades(_specTable, _repository);
     }
 
     public Upgrade Get(UpgradeType type)
@@ -33,12 +38,15 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             return false;
         }
 
+        // 오른 종류의 레벨만 저장한다.
+        _repository.SaveLevel(upgrade.Type, upgrade.Level);
+
         // 오른 뒤의 업그레이드를 구독자에게 알린다.
         OnUpgradeChanged?.Invoke(upgrade);
         return true;
     }
 
-    private static Upgrade[] CreateUpgrades(UpgradeSpecTableSO table)
+    private static Upgrade[] CreateUpgrades(UpgradeSpecTableSO table, IUpgradeRepository repository)
     {
         // 표가 없으면 만들 수 없다.
         if (table == null)
@@ -46,12 +54,16 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             throw new InvalidOperationException("UpgradeSpecTableSO가 연결되지 않았습니다.");
         }
 
-        // 표의 줄마다 업그레이드를 종류 칸에 넣으며 겹친 종류를 모은다.
+        // 표의 줄마다 저장된 레벨의 업그레이드를 종류 칸에 넣으며 겹친 종류를 모은다.
         Upgrade[] upgrades = new Upgrade[Enum.GetValues(typeof(UpgradeType)).Length];
         List<string> duplicated = new List<string>();
         for (int i = 0; i < table.Specs.Count; i++)
         {
-            Upgrade upgrade = new Upgrade(table.Specs[i]);
+            // 저장된 레벨을 불러와 0부터 최대 레벨 사이로 자른다.
+            UpgradeSpec spec = table.Specs[i];
+            int level = Math.Clamp(repository.LoadLevel(spec.Type), 0, Math.Max(0, spec.MaxLevel));
+
+            Upgrade upgrade = new Upgrade(spec, level);
             int index = (int)upgrade.Type;
             if (upgrades[index] != null)
             {
