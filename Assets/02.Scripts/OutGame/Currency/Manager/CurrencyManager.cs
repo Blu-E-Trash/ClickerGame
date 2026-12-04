@@ -1,21 +1,20 @@
 using System;
 
-// 골드와 젬 잔액을 들고 더하기와 빼기를 맡는 싱글톤 클래스.
+// 재화 종류별 잔액을 배열 하나에 들고 더하기와 빼기를 맡는 싱글톤 클래스.
 public class CurrencyManager : SingletonBehaviour<CurrencyManager>
 {
-    private double _gold;
-    private double _gem;
+    private readonly double[] _balances = new double[(int)CurrencyType.Count];
 
-    // 골드가 바뀔 때마다 한 번 호출되는 이벤트.
-    public event Action OnGoldChanged;
+    // 잔액이 바뀔 때마다 바뀐 종류를 담아 한 번 호출되는 이벤트.
+    public event Action<CurrencyType> OnCurrencyChanged;
 
-    // 젬이 바뀔 때마다 한 번 호출되는 이벤트.
-    public event Action OnGemChanged;
+    public double Get(CurrencyType type)
+    {
+        // 해당 종류의 잔액을 돌려준다.
+        return _balances[(int)type];
+    }
 
-    public double Gold => _gold;
-    public double Gem => _gem;
-
-    public void AddGold(double amount)
+    public void Add(CurrencyType type, double amount)
     {
         // 0 이하면 아무것도 하지 않는다.
         if (amount <= 0)
@@ -23,14 +22,14 @@ public class CurrencyManager : SingletonBehaviour<CurrencyManager>
             return;
         }
 
-        // 골드를 더한다.
-        _gold += amount;
+        // 해당 종류의 잔액을 더한다.
+        _balances[(int)type] += amount;
 
-        // 골드가 바뀌었음을 구독자에게 알린다.
-        OnGoldChanged?.Invoke();
+        // 바뀐 종류를 구독자에게 알린다.
+        OnCurrencyChanged?.Invoke(type);
     }
 
-    public bool TrySpendGold(double amount)
+    public bool TrySpend(CurrencyType type, double amount)
     {
         // 0 이하면 뺄 것이 없으므로 실패로 돌려준다.
         if (amount <= 0)
@@ -39,54 +38,16 @@ public class CurrencyManager : SingletonBehaviour<CurrencyManager>
         }
 
         // 잔액이 모자라면 빼지 않고 실패로 돌려준다.
-        if (_gold < amount)
+        if (_balances[(int)type] < amount)
         {
             return false;
         }
 
-        // 골드를 뺀다.
-        _gold -= amount;
+        // 해당 종류의 잔액을 뺀다.
+        _balances[(int)type] -= amount;
 
-        // 골드가 바뀌었음을 구독자에게 알린다.
-        OnGoldChanged?.Invoke();
-
-        return true;
-    }
-
-    public void AddGem(double amount)
-    {
-        // 0 이하면 아무것도 하지 않는다.
-        if (amount <= 0)
-        {
-            return;
-        }
-
-        // 젬을 더한다.
-        _gem += amount;
-
-        // 젬이 바뀌었음을 구독자에게 알린다.
-        OnGemChanged?.Invoke();
-    }
-
-    public bool TrySpendGem(double amount)
-    {
-        // 0 이하면 뺄 것이 없으므로 실패로 돌려준다.
-        if (amount <= 0)
-        {
-            return false;
-        }
-
-        // 잔액이 모자라면 빼지 않고 실패로 돌려준다.
-        if (_gem < amount)
-        {
-            return false;
-        }
-
-        // 젬을 뺀다.
-        _gem -= amount;
-
-        // 젬이 바뀌었음을 구독자에게 알린다.
-        OnGemChanged?.Invoke();
+        // 바뀐 종류를 구독자에게 알린다.
+        OnCurrencyChanged?.Invoke(type);
 
         return true;
     }
