@@ -12,7 +12,7 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
     private IUpgradeRepository _repository;
 
     // 레벨이 오를 때마다 오른 뒤의 업그레이드를 담아 호출되는 이벤트.
-    public event Action<Upgrade> OnUpgradeChanged;
+    public event Action<IReadOnlyUpgrade> OnUpgradeChanged;
 
     protected override void OnAwake()
     {
@@ -23,16 +23,16 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         _upgrades = CreateUpgrades(_specTable, _repository);
     }
 
-    public Upgrade Get(UpgradeType type)
+    public IReadOnlyUpgrade Get(UpgradeType type)
     {
-        // 해당 종류의 업그레이드를 돌려준다.
+        // 해당 종류의 업그레이드를 읽기 전용으로 돌려준다.
         return _upgrades[(int)type];
     }
 
     public bool TryLevelUp(UpgradeType type)
     {
         // 해당 종류의 레벨을 올린다. 최대 레벨이면 알리지 않고 끝낸다.
-        Upgrade upgrade = Get(type);
+        Upgrade upgrade = _upgrades[(int)type];
         if (!upgrade.TryLevelUp())
         {
             return false;
