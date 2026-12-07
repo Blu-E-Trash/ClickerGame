@@ -11,6 +11,9 @@ public class AccountManager : SingletonBehaviour<AccountManager>
 
     protected override void OnAwake()
     {
+        // 씬이 바뀌어도 파괴되지 않게 한다.
+        DontDestroyOnLoad(gameObject);
+
         // 인증 서비스를 만든다.
         _authService = new LocalAuthService();
     }
