@@ -119,6 +119,38 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!114 &116392226 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8893447304025695150, guid: ac6e99c0c38964b13a8a7c5c675781c2, type: 3}
+  m_PrefabInstance: {fileID: 801638669}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+--- !u!114 &116392227 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1964393160223976327, guid: ac6e99c0c38964b13a8a7c5c675781c2, type: 3}
+  m_PrefabInstance: {fileID: 801638669}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67db9e8f0e2ae9c40bc1e2b64352a6b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Slider
+--- !u!1 &116392228 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2369267365005390134, guid: ac6e99c0c38964b13a8a7c5c675781c2, type: 3}
+  m_PrefabInstance: {fileID: 801638669}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &116392229 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 338362934053018903, guid: ac6e99c0c38964b13a8a7c5c675781c2, type: 3}
+  m_PrefabInstance: {fileID: 801638669}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &310891628
 GameObject:
   m_ObjectHideFlags: 0
@@ -613,6 +645,10 @@ MonoBehaviour:
   _passwordInput: {fileID: 801638672}
   _messageText: {fileID: 801638674}
   _loginButton: {fileID: 801638671}
+  _loginPanel: {fileID: 116392229}
+  _loadingPanel: {fileID: 116392228}
+  _progressSlider: {fileID: 116392227}
+  _progressText: {fileID: 116392226}
 --- !u!1 &1596007358
 GameObject:
   m_ObjectHideFlags: 0
