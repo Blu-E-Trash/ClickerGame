@@ -53,6 +53,7 @@
 
 - 제공 UI 프리팹과 자식 이름을 그대로 사용한다. 코드로 UI를 새로 만들지 않는다.
 - uGUI와 TextMeshPro를 사용한다. 기본 TMP 글꼴 대신 Assets/08.Fonts의 LILITAONE-REGULAR와 ONE-Mobile-POP SDF 에셋을 쓰고 세로 화면에서 배치를 확인한다.
+- 입력 칸의 안내문은 화면이 Domain의 명세(`ISpecification`)에 바로 묻고 그 `ErrorMessage`를 보여 준다. 버튼을 켜고 끄는 일은 UseCase의 `CanExecute`로 정한다.
 
 ## 입력
 
