@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-// 계정을 이 기기의 PlayerPrefs에 이메일마다 저장하고, 그것으로 가입과 로그인을 처리하는 일반 클래스.
+// 계정을 이 기기의 PlayerPrefs에 이메일마다 비밀번호 해시로 저장하고, 그것으로 가입과 로그인을 처리하는 일반 클래스.
 public class LocalAuthService : IAuthService
 {
     private const string KeyPrefix = "Auth_";
@@ -23,8 +23,11 @@ public class LocalAuthService : IAuthService
             return new AuthResult(false, AuthFailReason.EmailAlreadyExists);
         }
 
-        // 이메일의 키에 비밀번호를 저장한다.
-        PlayerPrefs.SetString(key, account.Password);
+        // 이메일을 소금으로 비밀번호를 해시한다.
+        string passwordHash = PasswordHasher.Hash(account.Password, account.Email);
+
+        // 이메일의 키에 비밀번호 대신 해시를 저장한다.
+        PlayerPrefs.SetString(key, passwordHash);
 
         // 디스크에 바로 기록한다.
         PlayerPrefs.Save();
@@ -50,9 +53,12 @@ public class LocalAuthService : IAuthService
             return new AuthResult(false, AuthFailReason.AccountNotFound);
         }
 
-        // 저장된 비밀번호와 다르면 실패한다.
-        string savedPassword = PlayerPrefs.GetString(key, string.Empty);
-        if (savedPassword != account.Password)
+        // 들어온 비밀번호를 가입 때와 같은 방법으로 해시한다.
+        string passwordHash = PasswordHasher.Hash(account.Password, account.Email);
+
+        // 저장된 해시와 다르면 실패한다.
+        string savedHash = PlayerPrefs.GetString(key, string.Empty);
+        if (savedHash != passwordHash)
         {
             return new AuthResult(false, AuthFailReason.WrongPassword);
         }
