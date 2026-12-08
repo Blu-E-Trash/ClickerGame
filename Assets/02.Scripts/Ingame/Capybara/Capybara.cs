@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 클릭으로 맞는 카피바라. 맞으면 대미지만큼 골드를 올리고, 붙어 있는 연출을 모두 재생한다.
+// 클릭으로 맞는 카피바라. 맞으면 피버 배수를 곱한 대미지만큼 골드를 올리고, 손 클릭은 피버 게이지를 채우며, 붙어 있는 연출을 모두 재생한다.
 [RequireComponent(typeof(FeedbackContainer))]
 public class Capybara : MonoBehaviour
 {
@@ -20,10 +20,20 @@ public class Capybara : MonoBehaviour
             return;
         }
 
-        // 대미지만큼 골드를 올린다.
-        CurrencyManager.Instance.Add(new Currency(CurrencyType.Gold, clickInfo.Damage));
+        // 피버 배수를 게이지 충전보다 먼저 읽는다. 게이지를 가득 채우는 클릭은 평소 대미지여야 한다.
+        double multiplier = FeverManager.Instance.Fever.DamageMultiplier;
+        ClickInfo multiplied = new ClickInfo(clickInfo.Damage * multiplier, clickInfo.HitPosition, clickInfo.ClickType);
 
-        // 연출을 모두 재생한다.
-        _feedbackContainer.PlayAll(clickInfo);
+        // 곱한 대미지만큼 골드를 올린다.
+        CurrencyManager.Instance.Add(new Currency(CurrencyType.Gold, multiplied.Damage));
+
+        // 손으로 누른 클릭만 피버 게이지를 채운다. 오리의 공격은 채우지 않는다.
+        if (clickInfo.ClickType == ClickType.Manual)
+        {
+            FeverManager.Instance.TryCharge();
+        }
+
+        // 곱한 클릭 정보를 넘기며 연출을 모두 재생한다.
+        _feedbackContainer.PlayAll(multiplied);
     }
 }

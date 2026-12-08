@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using UnityEngine;
 
 // 계정 이메일별로 출석 상태를 PlayerPrefs에 저장하고 읽는 일반 클래스.
@@ -7,7 +6,9 @@ public class PlayerPrefsAttendanceRepository : IAttendanceRepository
 {
     private const string ClaimedCountKey = "Attendance_ClaimedCount";
     private const string LastClaimDateKey = "Attendance_LastClaimDate";
-    private const string DateFormat = "yyyy-MM-dd";
+
+    // 키가 없을 때 읽히는 값. 0~7 밖이라 깨진 값으로 걸린다.
+    private const int MissingCount = -1;
 
     // 모든 키 앞에 붙여 계정마다 저장 자리를 나누는 이메일.
     private readonly string _email;
@@ -26,26 +27,31 @@ public class PlayerPrefsAttendanceRepository : IAttendanceRepository
 
     public Attendance Load()
     {
-        // 저장된 값이 없으면 처음 출석(0칸, 날짜 없음)이다.
+        // 두 키가 모두 없으면 처음 출석이다. 경고하지 않는다.
         string countKey = GetKey(ClaimedCountKey);
         string dateKey = GetKey(LastClaimDateKey);
-        if (!PlayerPrefs.HasKey(countKey) || !PlayerPrefs.HasKey(dateKey))
+        if (!PlayerPrefs.HasKey(countKey) && !PlayerPrefs.HasKey(dateKey))
         {
             return new Attendance();
         }
 
-        // 날짜를 문화권과 무관한 형식으로 읽는다. 읽지 못하면 처음 출석으로 둔다(깨진 값 처리는 이슈 5).
-        int claimedCount = PlayerPrefs.GetInt(countKey, 0);
+        // 두 값을 읽어 출석 상태로 되돌린다. 하나라도 깨졌으면 처음 출석으로 돌리고 경고를 남긴다.
+        int claimedCount = PlayerPrefs.GetInt(countKey, MissingCount);
         string savedDate = PlayerPrefs.GetString(dateKey, string.Empty);
-        if (claimedCount < 0
-            || claimedCount > Attendance.DayCount
-            || !DateTime.TryParseExact(savedDate, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime lastClaimDate))
+        if (!AttendanceSaveFormat.TryParse(claimedCount, savedDate, out Attendance attendance))
         {
-            return new Attendance();
+            Debug.LogWarning($"출석 저장값이 깨져 처음 출석으로 돌립니다(받은 칸 수 {claimedCount}, 날짜 「{savedDate}」).");
         }
 
-        // 읽은 두 값으로 출석 상태를 만든다.
-        return new Attendance(claimedCount, lastClaimDate);
+        return attendance;
+    }
+
+    public void Save(IReadOnlyAttendance attendance)
+    {
+        // 받은 칸 수와 마지막 수령 날짜를 적고 바로 디스크에 기록한다.
+        PlayerPrefs.SetInt(GetKey(ClaimedCountKey), attendance.ClaimedCount);
+        PlayerPrefs.SetString(GetKey(LastClaimDateKey), attendance.LastClaimDate.HasValue ? AttendanceSaveFormat.FormatDate(attendance.LastClaimDate.Value) : string.Empty);
+        PlayerPrefs.Save();
     }
 
     // 계정마다 다른 PlayerPrefs 키({이메일}_Attendance_...)를 만드는 유일한 곳.

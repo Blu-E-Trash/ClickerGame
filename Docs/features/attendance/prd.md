@@ -120,7 +120,7 @@ Assets/11.ScriptableObjects/AttendanceRewardTable.asset
 상태: 확정
 
 - Context: 앱을 켜 둔 채 자정을 넘기거나 백그라운드에서 돌아오면 `RedDot`과 열린 창이 맞아야 한다.
-- Decision: `AttendanceManager.OnApplicationFocus(true)`에서 다시 판정하고, 「받을 수 있는가」가 이전과 달라졌을 때만 변경 이벤트를 한 번 낸다.
+- Decision: `AttendanceManager.OnApplicationFocus(true)`에서 다시 판정하고, 화면에 보일 값(오늘 받을 칸, 체크 칸 수)이 마지막으로 알린 값과 달라졌을 때만 변경 이벤트를 한 번 낸다. 「받을 수 있는가」만 비교하면 받지 않은 채 날이 바뀌어 끊긴 경우(받을 수 있음 → 받을 수 있음)를 놓친다.
 - Alternatives: 화면마다 감지한다(`RedDot`과 창이 다른 때 바뀐다).
 - Consequences:
   - 좋은 점: 이벤트가 한 곳에서 한 번 나간다.

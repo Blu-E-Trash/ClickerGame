@@ -29,8 +29,9 @@ public class UI_AttendancePopup : MonoBehaviour
         // 수령 연출을 끈다.
         _confetti.SetActive(false);
 
-        // 닫기 버튼 클릭을 받는다.
+        // 닫기와 수령 버튼 클릭을 받는다.
         _closeButton.onClick.AddListener(Close);
+        _claimButton.onClick.AddListener(OnClaimClicked);
     }
 
     private void OnEnable()
@@ -47,16 +48,30 @@ public class UI_AttendancePopup : MonoBehaviour
 
     private void Start()
     {
+        // 출석 변경 이벤트를 구독한다. 수령하거나 앱으로 돌아와 날짜가 바뀌면 온다.
+        AttendanceManager.Instance.OnAttendanceChanged += OnAttendanceChanged;
+
         // 처음 켜질 때 한 번 더 맞춘다. 모든 매니저의 Awake가 끝난 뒤다.
         Refresh();
     }
 
     private void OnDestroy()
     {
-        // 닫기 버튼 클릭 구독을 해제한다.
+        // 닫기와 수령 버튼 클릭 구독을 해제한다.
         if (_closeButton != null)
         {
             _closeButton.onClick.RemoveListener(Close);
+        }
+
+        if (_claimButton != null)
+        {
+            _claimButton.onClick.RemoveListener(OnClaimClicked);
+        }
+
+        // 매니저가 남아 있으면 출석 변경 구독을 해제한다.
+        if (AttendanceManager.Instance != null)
+        {
+            AttendanceManager.Instance.OnAttendanceChanged -= OnAttendanceChanged;
         }
     }
 
@@ -70,6 +85,21 @@ public class UI_AttendancePopup : MonoBehaviour
     {
         // 창을 닫는다.
         gameObject.SetActive(false);
+    }
+
+    private void OnClaimClicked()
+    {
+        // 수령은 유스케이스에 넘기기만 한다. 다시 그리기는 출석 변경 이벤트가 맡는다.
+        _claimUseCase.Execute();
+    }
+
+    private void OnAttendanceChanged(IReadOnlyAttendance attendance)
+    {
+        // 창이 켜져 있을 때만 다시 그린다. 꺼져 있으면 다음에 열 때 OnEnable이 맞춘다.
+        if (isActiveAndEnabled)
+        {
+            Refresh();
+        }
     }
 
     private void Refresh()

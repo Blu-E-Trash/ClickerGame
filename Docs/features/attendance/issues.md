@@ -19,6 +19,10 @@
 - 화면을 건드린 이슈는 세로 화면(1080×2400)에서 배치를 확인한다.
 - 코드 규칙(한국어 주석, 이름, 싱글톤은 `OnAwake`)은 `CLAUDE.md`를 따른다.
 
+## 진행
+
+이슈 1~5 모두 구현했다. EditMode 테스트: `AttendanceTests`, `AttendanceRewardTableTests`, `AttendanceClaimTests`(이슈 2·3), `AttendanceSaveFormatTests`(이슈 5), `PlayerPrefsAttendanceRepositoryTests`.
+
 ## 순서 한눈에 보기
 
 | # | 제목 | 이 이슈만 끝내도 보여 줄 수 있는 동작 | 쓰는 앞 이슈 |
@@ -168,7 +172,7 @@ HUD 출석 버튼을 누르면 출석 창이 열리고, 7칸의 일차와 보상
 
 ### 완료 조건 (EditMode 테스트)
 
-- 깨짐 판정 규칙(위 세 가지와 정상 7칸)을 저장소와 떨어진 순수 함수로 확인한다. 함수 자리는 구현 때 정한다.
+- 깨짐 판정 규칙(위 세 가지와 정상 7칸)을 저장소와 떨어진 순수 함수 `AttendanceSaveFormat.TryParse`(Domain)로 확인한다.
 
 ### 완료 조건 (Play로 확인)
 

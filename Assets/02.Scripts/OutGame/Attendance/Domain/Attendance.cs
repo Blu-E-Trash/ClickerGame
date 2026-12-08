@@ -53,6 +53,20 @@ public class Attendance : IReadOnlyAttendance
         return GetContinuedCount(today);
     }
 
+    public bool TryClaim(DateTime today)
+    {
+        // 오늘 이미 받았으면 거부하고 상태를 그대로 둔다.
+        if (!CanClaim(today))
+        {
+            return false;
+        }
+
+        // 이어지는 진행 다음 칸을 받은 것으로 기록한다. 끊겼거나 새 바퀴면 1칸이 된다.
+        ClaimedCount = GetContinuedCount(today) + 1;
+        LastClaimDate = today.Date;
+        return true;
+    }
+
     // 오늘 아직 받지 않았을 때 이어지는 칸 수. 어제 받았고 한 바퀴가 끝나지 않았을 때만 이어진다.
     private int GetContinuedCount(DateTime today)
     {
