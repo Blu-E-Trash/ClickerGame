@@ -1,21 +1,31 @@
-﻿{
+{
   "permissions": {
-    "defaultMode": "manual",
     "allow": [
       "Bash(git status)",
       "PowerShell(git status)"
     ],
-    "ask": [
-      "Bash(git commit *)", "Bash(git push *)",
-      "PowerShell(git commit *)", "PowerShell(git push *)"
-    ],
     "deny": [
-      "Read(/Library/**)", "Edit(/Library/**)",
-      "Read(/Build/**)", "Edit(/Build/**)",
-      "Read(/Builds/**)", "Edit(/Builds/**)",
+      "Read(/Library/**)",
+      "Edit(/Library/**)",
+      "Read(/Build/**)",
+      "Edit(/Build/**)",
+      "Read(/Builds/**)",
+      "Edit(/Builds/**)",
       "Edit(/ProjectSettings/**)",
-      "Read(/.env)", "Read(/.env.*)",
-      "Edit(/.env)", "Edit(/.env.*)"
-    ]
+      "Read(/.env)",
+      "Read(/.env.*)",
+      "Edit(/.env)",
+      "Edit(/.env.*)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "PowerShell(git commit *)",
+      "PowerShell(git push *)"
+    ],
+    "defaultMode": "default"
+  },
+  "enabledPlugins": {
+    "unity@claude-plugins-official": true
   }
 }
