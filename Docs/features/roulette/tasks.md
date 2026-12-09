@@ -14,6 +14,10 @@
 
 - Editor에서 `OutGame/Attendance/Domain`의 `IDateProvider.cs`, `DeviceDateProvider.cs`를 `Assets/02.Scripts/Core/Time/`으로 옮긴다(ADR-2).
 
+## 진행
+
+태스크 1~4를 모두 구현했다. EditMode 테스트: `RouletteTests`, `RouletteTableTests`, `RouletteSaveFormatTests`(`Assets/02.Scripts/Tests/Editor/Roulette/`). 씬 연결은 일회용 도구 `RouletteSetupTool`(메뉴 CapybaraClicker › 룰렛 한 번에 연결)로 한다.
+
 ## 한눈에 보기
 
 | # | 태스크 | 이 태스크만 끝내도 화면에서 보이는 것 |
