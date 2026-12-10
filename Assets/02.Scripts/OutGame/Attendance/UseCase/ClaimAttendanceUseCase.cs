@@ -3,8 +3,9 @@ public class ClaimAttendanceUseCase
 {
     public bool CanExecute()
     {
-        // 오늘 받을 수 있을 때만 실행할 수 있다.
-        return AttendanceManager.Instance.CanClaim;
+        // 보상 표를 받았고 오늘 받을 수 있을 때만 실행할 수 있다.
+        AttendanceManager attendance = AttendanceManager.Instance;
+        return attendance.IsRewardTableReady && attendance.CanClaim;
     }
 
     public bool Execute()

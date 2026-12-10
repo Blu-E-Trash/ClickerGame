@@ -1,14 +1,17 @@
-using System;
-using UnityEngine;
-
-// 출석 보상 한 줄의 기획 값(재화 종류와 수량). Inspector에서 넣고 코드에서는 읽기만 한다.
-[Serializable]
+// 출석 보상 한 줄(몇 일차에 어떤 재화를 얼마나 주는지). 서버가 준 표에서 읽어 만든다.
 public class AttendanceReward
 {
-    [SerializeField] private CurrencyType _type = CurrencyType.Gold;
-    [SerializeField] private double _amount = 100;
+    public AttendanceReward(int day, CurrencyType type, double amount)
+    {
+        // 받은 값을 그대로 기억한다. 검사는 AttendanceRewardTable.Validate가 한다.
+        Day = day;
+        Type = type;
+        Amount = amount;
+    }
 
-    public CurrencyType Type => _type;
+    public int Day { get; }
 
-    public double Amount => _amount;
+    public CurrencyType Type { get; }
+
+    public double Amount { get; }
 }

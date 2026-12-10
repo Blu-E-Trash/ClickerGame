@@ -7,6 +7,8 @@ public class UI_AttendancePopup : MonoBehaviour
 {
     private const string ClaimableMessage = "오늘 출석 보상을 받으세요.";
     private const string ClaimedMessage = "오늘 보상을 받았어요. 내일 또 오세요!";
+    private const string LoadingMessage = "보상 정보를 불러오는 중이에요…";
+    private const string LoadFailedMessage = "보상 정보를 불러오지 못했어요. 창을 다시 열어 주세요.";
 
     // Slot1부터 Slot7까지 순서대로 넣는다. Slot7은 Days가 아니라 Window 바로 아래에 있다.
     [SerializeField] private Transform[] _slots;
@@ -41,6 +43,9 @@ public class UI_AttendancePopup : MonoBehaviour
         {
             return;
         }
+
+        // 보상 표를 아직 받지 못했으면(앞서 실패했으면) 다시 받는다. 받으면 변경 이벤트로 다시 그린다.
+        AttendanceManager.Instance.LoadRewardTable();
 
         // 창이 켜질 때마다 현재 값을 직접 읽어 다시 그린다. 닫아 둔 사이 날짜가 바뀌었을 수 있다.
         Refresh();
@@ -110,26 +115,44 @@ public class UI_AttendancePopup : MonoBehaviour
         int? claimableDay = manager.ClaimableDay;
         bool canClaim = _claimUseCase.CanExecute();
 
-        // 7칸을 차례로 그린다.
+        // 7칸을 차례로 그린다. 보상 표를 아직 받지 못했으면 보상 글 없이 칸 상태만 그린다.
         for (int i = 0; i < _slots.Length; i++)
         {
             int day = i + 1;
-            RefreshSlot(_slots[i], day, manager.GetReward(day), day <= checkedCount, claimableDay == day);
+            Currency? reward = manager.IsRewardTableReady ? manager.GetReward(day) : (Currency?)null;
+            RefreshSlot(_slots[i], day, reward, day <= checkedCount, claimableDay == day);
         }
 
-        // 받을 수 있는지에 따라 메시지와 수령 버튼을 맞춘다.
-        _messageText.text = canClaim ? ClaimableMessage : ClaimedMessage;
+        // 보상 표 상태와 받을 수 있는지에 따라 메시지와 수령 버튼을 맞춘다.
+        _messageText.text = GetMessage(manager, canClaim);
         _claimButton.interactable = canClaim;
     }
 
-    private void RefreshSlot(Transform slot, int day, Currency reward, bool isChecked, bool isReady)
+    private static string GetMessage(AttendanceManager manager, bool canClaim)
+    {
+        // 보상 표를 받는 중이거나 받지 못했으면 그것을 먼저 알린다.
+        if (!manager.IsRewardTableReady)
+        {
+            return manager.IsLoadingRewardTable ? LoadingMessage : LoadFailedMessage;
+        }
+
+        // 받을 수 있는지에 따른 문구다.
+        return canClaim ? ClaimableMessage : ClaimedMessage;
+    }
+
+    private void RefreshSlot(Transform slot, int day, Currency? reward, bool isChecked, bool isReady)
     {
         // 일차와 보상 글을 Day에 두 줄로 적는다. Day는 Amount와 이어진 글(Linked)이라 둘째 줄은 Amount 자리에 그려진다.
-        slot.Find("Day").GetComponent<TextMeshProUGUI>().text = $"{day}일차\n+{reward.ToFormattedString()} {GetUnitName(reward.Type)}";
+        string rewardText = reward.HasValue ? $"+{reward.Value.ToFormattedString()} {GetUnitName(reward.Value.Type)}" : "…";
+        slot.Find("Day").GetComponent<TextMeshProUGUI>().text = $"{day}일차\n{rewardText}";
 
-        // 보상 종류에 맞는 재화 그림으로 바꾸고, 견본에서 흐리게 저장된 동전도 또렷하게 맞춘다.
+        // 견본에서 흐리게 저장된 동전을 또렷하게 맞추고, 보상을 알면 종류에 맞는 재화 그림으로 바꾼다.
         Image coin = slot.Find("Coin").GetComponent<Image>();
-        coin.sprite = reward.Type == CurrencyType.Gold ? _goldIcon : _gemIcon;
+        if (reward.HasValue)
+        {
+            coin.sprite = reward.Value.Type == CurrencyType.Gold ? _goldIcon : _gemIcon;
+        }
+
         Color coinColor = coin.color;
         coinColor.a = 1f;
         coin.color = coinColor;

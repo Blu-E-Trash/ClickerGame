@@ -43,7 +43,7 @@
 | Assets/08.Fonts | 글꼴·TMP 글꼴 에셋 |
 | Assets/09.Materials | 머티리얼 |
 | Assets/10.Shaders | 셰이더 |
-| Assets/11.ScriptableObjects | 기획 값(ScriptableObject) |
+| Assets/11.ScriptableObjects | 기획 값(ScriptableObject). 출석 보상은 서버의 CSV에서 받는다 |
 | Assets/Settings | URP·Input System 설정 |
 
 - 프리팹은 Assets/03.Prefabs의 Ingame(Stage, Capybara, Duck, DamageFloater)과 UI(HUD, UI_UpgradeItem, UI_Login, UI_AttendancePopup, UI_FeverGauge, UI_RoulettePopup, UI_RouletteButton)로 나눈다. Assets/07.Animations의 클립과 Animator Controller는 요청 없이 고치지 않는다.

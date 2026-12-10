@@ -162,6 +162,21 @@ Assets/11.ScriptableObjects/AttendanceRewardTable.asset
 - Decision: `Assets/02.Scripts/Tests/Editor/Attendance/`. `Editor` 폴더라 `Assembly-CSharp-Editor`로 컴파일되어 게임 코드와 NUnit을 함께 쓰고 빌드에 들어가지 않는다. 기존 `.editorconfig`와 `dotnet format` 검사 대상에 그대로 포함된다.
 - Consequences: 단점은 asmdef가 없어 테스트만 따로 컴파일할 수 없다는 것.
 
+### ADR-11: 보상 표를 게임 서버의 CSV에서 받는다
+
+상태: 확정 (ADR-2의 보상 표 자리를 바꿈)
+
+- Context: 보상 값을 SO 에셋에 두면 값을 바꿀 때마다 게임을 새로 빌드해야 한다. 32장에서 만든 게임 서버가 `GET /tables/attendance`로 출석 보상 CSV(`day,type,amount`)를 돌려준다.
+- Decision:
+  - 보상 표는 엔진에 묶이지 않는 도메인 클래스 `AttendanceRewardTable`(`GetReward`, `Validate`)과 `AttendanceReward`(일차·종류·수량)로 바꾼다. `AttendanceRewardTableSO`와 에셋은 지운다.
+  - CSV는 CsvHelper 33.1.0(netstandard2.1, `Assets/Plugins/CsvHelper`)으로 읽는다. 머리글 이름으로 열을 찾는 `AttendanceRewardRowMap`을 쓰고, 읽은 표는 `Validate`로 검사한다(`AttendanceRewardCsvParser`, Repository).
+  - 받아 오는 곳은 `IAttendanceRewardTableSource`(Domain) 약속 뒤에 두고, 구현 `ServerAttendanceRewardTableSource`(Repository)가 `UnityWebRequest`로 받는다. 주소는 `AttendanceManager`의 Inspector 칸(`Reward Table Url`)이다.
+  - 받기 전과 받지 못했을 때는 수령할 수 없다(`ClaimAttendanceUseCase.CanExecute`). 창은 칸 상태만 그리고 「불러오는 중」 또는 「불러오지 못했어요」를 보인다. 창을 다시 열면 다시 받는다.
+- Alternatives: SO를 남겨 두고 서버 값으로 덮어쓰기(값이 두 곳에 있게 된다). 직접 `Split(',')`으로 읽기(따옴표·줄바꿈·BOM 처리를 직접 해야 한다).
+- Consequences:
+  - 좋은 점: 서버의 CSV만 바꾸면 모든 게임이 새 보상을 받는다. 보상 표 규칙과 CSV 읽기를 EditMode로 테스트한다.
+  - 단점: 서버가 꺼져 있으면 출석 보상을 받을 수 없다. http 주소를 쓰려면 Player Settings에서 HTTP 다운로드를 허용해야 한다. IL2CPP 빌드에서 CsvHelper가 지워지지 않게 `Assets/link.xml`을 둔다.
+
 ## 4. Out of Scope
 
 - 수령 연출(`Confetti`)과 효과음, 수령 후 창 자동 닫기

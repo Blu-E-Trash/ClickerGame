@@ -1,18 +1,23 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// 로그인한 계정의 출석 상태를 들고, 오늘 날짜로 계산한 값을 화면에 내어 주며 수령을 기록하는 싱글톤 클래스.
+// 로그인한 계정의 출석 상태와 서버에서 받은 보상 표를 들고, 오늘 날짜로 계산한 값을 화면에 내어 주며 수령을 기록하는 싱글톤 클래스.
 public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
     private const string LoginSceneName = "LoginScene";
 
-    [SerializeField] private AttendanceRewardTableSO _rewardTable;
+    // 출석 보상 CSV를 돌려주는 게임 서버의 주소.
+    [SerializeField] private string _rewardTableUrl = "http://127.0.0.1:8000/tables/attendance";
 
     private Attendance _attendance;
 
     private IAttendanceRepository _repository;
+
+    // 출석 보상 표를 받아 오는 곳과 받은 표. 받기 전에는 null이다.
+    private IAttendanceRewardTableSource _rewardTableSource;
+    private AttendanceRewardTable _rewardTable;
+    private bool _isLoadingRewardTable;
 
     // 오늘 날짜를 알려 주는 곳. 날짜는 여기서만 읽는다.
     private IDateProvider _dateProvider;
@@ -21,10 +26,17 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
     private int? _lastClaimableDay;
     private int _lastCheckedCount;
 
-    // 출석 상태나 화면에 보일 값이 바뀔 때마다 한 번 호출되는 이벤트.
+    // 출석 상태, 화면에 보일 값, 보상 표를 받은 결과가 바뀔 때마다 한 번 호출되는 이벤트.
     public event Action<IReadOnlyAttendance> OnAttendanceChanged;
 
     public IReadOnlyAttendance Current => _attendance;
+
+    // 보상 표를 받았는지, 받는 중인지, 받지 못했다면 그 이유.
+    public bool IsRewardTableReady => _rewardTable != null;
+
+    public bool IsLoadingRewardTable => _isLoadingRewardTable;
+
+    public string RewardTableError { get; private set; }
 
     // 아래 값은 읽을 때마다 오늘 날짜로 계산한다.
     public bool CanClaim => _attendance.CanClaim(_dateProvider.Today);
@@ -35,13 +47,6 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 
     protected override void OnAwake()
     {
-        // 보상 표가 틀렸으면 틀린 점을 모두 적어 시작할 때 알린다.
-        IReadOnlyList<string> errors = AttendanceRewardTableSO.Validate(_rewardTable);
-        if (errors.Count > 0)
-        {
-            throw new InvalidOperationException("출석 보상 표가 잘못되었습니다.\n" + string.Join("\n", errors));
-        }
-
         // 오늘 날짜를 알려 줄 기기 시계 구현을 만든다.
         _dateProvider = new DeviceDateProvider();
 
@@ -62,10 +67,35 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         _repository = new PlayerPrefsAttendanceRepository(account.Email);
         _attendance = _repository.Load();
         RememberShownValues();
+
+        // 서버에서 출석 보상 표를 받기 시작한다.
+        _rewardTableSource = new ServerAttendanceRewardTableSource(_rewardTableUrl);
+        LoadRewardTable();
+    }
+
+    public void LoadRewardTable()
+    {
+        // 이미 받았거나 받는 중이거나 받을 곳이 없으면 다시 보내지 않는다.
+        if (IsRewardTableReady || _isLoadingRewardTable || _rewardTableSource == null)
+        {
+            return;
+        }
+
+        // 받는 중으로 표시하고 화면에 알린 뒤 요청을 보낸다.
+        _isLoadingRewardTable = true;
+        RewardTableError = null;
+        NotifyChanged();
+        StartCoroutine(_rewardTableSource.Load(OnRewardTableLoaded, OnRewardTableFailed));
     }
 
     public Currency GetReward(int day)
     {
+        // 보상 표를 아직 받지 못했으면 보상을 알 수 없다.
+        if (!IsRewardTableReady)
+        {
+            throw new InvalidOperationException("출석 보상 표를 아직 받지 못했습니다.");
+        }
+
         // 보상 표에서 그 일차의 보상을 읽는다.
         return _rewardTable.GetReward(day);
     }
@@ -82,6 +112,23 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         _repository?.Save(_attendance);
         NotifyChanged();
         return true;
+    }
+
+    private void OnRewardTableLoaded(AttendanceRewardTable table)
+    {
+        // 받은 표를 들고 화면에 알린다.
+        _rewardTable = table;
+        _isLoadingRewardTable = false;
+        NotifyChanged();
+    }
+
+    private void OnRewardTableFailed(string error)
+    {
+        // 실패 이유를 남기고 화면에 알린다. 창을 다시 열면 다시 받는다.
+        RewardTableError = error;
+        _isLoadingRewardTable = false;
+        Debug.LogWarning(error);
+        NotifyChanged();
     }
 
     private void OnApplicationFocus(bool hasFocus)

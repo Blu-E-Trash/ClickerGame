@@ -1,0 +1,2 @@
+CsvHelper 33.1.0 (https://joshclose.github.io/CsvHelper/) — Microsoft Public License (MS-PL) 또는 Apache License 2.0
+NuGet 패키지의 netstandard2.1 빌드를 그대로 넣은 것이다. 참조하는 Microsoft.CSharp는 Unity가 제공하므로 따로 넣지 않는다.
