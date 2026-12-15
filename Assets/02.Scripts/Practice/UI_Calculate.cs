@@ -1,8 +1,8 @@
-using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
+using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Networking;
 using UnityEngine.UI;
 
 // 숫자 두 개를 입력받아 +, -, *, / 버튼을 누르면 게임 서버에 계산을 요청하고 결과를 글자로 보이는 연습 UI.
@@ -14,10 +14,6 @@ public class UI_Calculate : MonoBehaviour
     private const string MultiplyOp = "multiply";
     private const string DivideOp = "divide";
 
-    // 응답을 기다리는 최대 시간(초).
-    private const int TimeoutSeconds = 5;
-
-    [SerializeField] private string _serverUrl = "http://127.0.0.1:8000";
     [SerializeField] private TMP_InputField _inputA;
     [SerializeField] private TMP_InputField _inputB;
     [SerializeField] private Button _addButton;
@@ -65,53 +61,64 @@ public class UI_Calculate : MonoBehaviour
             return;
         }
 
-        // 서버에 계산을 요청한다.
-        StartCoroutine(RequestCalculate(op, symbol, a, b));
+        // 버튼 클릭은 기다려 줄 곳이 없으므로 Forget으로 띄워 보낸다.
+        ShowCalculateAsync(op, symbol, a, b).Forget();
     }
 
-    private IEnumerator RequestCalculate(string op, string symbol, double a, double b)
+    private async UniTaskVoid ShowCalculateAsync(string op, string symbol, double a, double b)
     {
         // 기다리는 동안 버튼을 끄고 안내 글을 보인다.
         SetRequesting(true);
         _resultText.text = "서버에 계산을 요청하는 중…";
 
-        // GET /calc/{op}?a=..&b=.. 주소를 만든다. 숫자는 기기 언어와 상관없이 점(.)으로 적는다.
-        string url = $"{_serverUrl}/calc/{op}?a={a.ToString("R", CultureInfo.InvariantCulture)}&b={b.ToString("R", CultureInfo.InvariantCulture)}";
-
-        // 요청을 보내고 응답을 기다린다.
-        using UnityWebRequest request = UnityWebRequest.Get(url);
-        request.timeout = TimeoutSeconds;
-        yield return request.SendWebRequest();
-
-        // 결과에 따라 글을 보이고 버튼을 되돌린다.
-        _resultText.text = request.result switch
-        {
-            UnityWebRequest.Result.Success => FormatSuccess(request.downloadHandler.text, symbol, a, b),
-            UnityWebRequest.Result.ProtocolError => $"서버가 거절했어요: {ReadErrorDetail(request)}",
-            _ => $"서버에 닿지 못했어요. 서버가 켜져 있는지 확인해 주세요.\n({request.result}, {request.error})",
-        };
+        // 계산 결과 글이 올 때까지 기다렸다가 돌려받아 화면에 넣는다.
+        string message = await CalculateAsync(op, symbol, a, b);
+        _resultText.text = message;
         SetRequesting(false);
     }
 
-    private static string FormatSuccess(string json, string symbol, double a, double b)
+    // 서버에 두 수를 보내고, 화면에 보일 결과 글을 돌려준다. 실패해도 그 이유를 글로 돌려준다.
+    private async UniTask<string> CalculateAsync(string op, string symbol, double a, double b)
     {
+        // 두 수를 쿼리 매개변수로 넘긴다. 숫자는 기기 언어와 상관없이 점(.)으로 적는다.
+        Dictionary<string, string> parameters = new Dictionary<string, string>
+        {
+            { "a", a.ToString("R", CultureInfo.InvariantCulture) },
+            { "b", b.ToString("R", CultureInfo.InvariantCulture) },
+        };
+
+        // /calc/{op}?a=..&b=..로 보낸다. 이 오브젝트가 사라지면 기다리기를 멈춘다.
+        ServerResponse response = await ServerApi.GetAsync($"/calc/{op}", parameters, destroyCancellationToken);
+
+        // 서버에 닿지 못했으면 서버를 켜 달라고 알린다.
+        if (response.IsUnreachable)
+        {
+            return "서버에 닿지 못했어요. 서버가 켜져 있는지 확인해 주세요.";
+        }
+
+        // 서버가 거절했으면 서버가 보낸 이유를 보인다.
+        if (!response.IsSuccess)
+        {
+            return $"서버가 거절했어요({response.StatusCode}): {ReadErrorDetail(response.Body)}";
+        }
+
         // 응답 JSON에서 result를 꺼내 「a 기호 b = 결과」로 적는다.
-        CalculateResponse response = JsonUtility.FromJson<CalculateResponse>(json);
-        return $"{FormatNumber(a)} {symbol} {FormatNumber(b)} = {FormatNumber(response.result)}";
+        CalculateResponse result = JsonUtility.FromJson<CalculateResponse>(response.Body);
+        return $"{FormatNumber(a)} {symbol} {FormatNumber(b)} = {FormatNumber(result.result)}";
     }
 
-    private static string ReadErrorDetail(UnityWebRequest request)
+    private static string ReadErrorDetail(string body)
     {
-        // 서버가 {"detail":"이유"}로 답했으면 그 이유를, 아니면 상태 코드 글을 보인다.
+        // 서버가 {"detail":"이유"}로 답했으면 그 이유를, 아니면 본문을 그대로 보인다.
         try
         {
-            ServerErrorResponse error = JsonUtility.FromJson<ServerErrorResponse>(request.downloadHandler.text);
-            return string.IsNullOrEmpty(error?.detail) ? request.error : error.detail;
+            ServerErrorResponse error = JsonUtility.FromJson<ServerErrorResponse>(body);
+            return string.IsNullOrEmpty(error?.detail) ? body : error.detail;
         }
         catch (System.ArgumentException)
         {
-            // 본문이 JSON이 아니면 상태 코드 글을 보인다.
-            return request.error;
+            // 본문이 JSON이 아니면 본문을 그대로 보인다.
+            return body;
         }
     }
 
