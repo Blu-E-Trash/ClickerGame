@@ -13,6 +13,9 @@ public class ServerResponse
     // 서버에 닿지 못했는지. 서버가 꺼져 있거나 시간이 지나면 true다.
     public bool IsUnreachable => StatusCode == 0;
 
+    // 잠시 뒤 다시 보내면 될 수도 있는 실패인지. 닿지 못함(0), 시간 초과(408), 너무 잦은 요청(429), 서버 오류(500번대)다.
+    public bool IsRetryable => IsUnreachable || StatusCode == 408 || StatusCode == 429 || StatusCode >= 500;
+
     public ServerResponse(long statusCode, string body)
     {
         StatusCode = statusCode;

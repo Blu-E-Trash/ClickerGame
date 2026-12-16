@@ -31,11 +31,12 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 
     protected override void OnAwake()
     {
-        // 로그인한 계정이 없으면(GameScene을 바로 플레이) 경고를 남기고 LoginScene을 연다.
+        // 로그인하지 않았거나 진행 데이터를 받지 않았으면(GameScene을 바로 플레이) 경고를 남기고 LoginScene을 연다.
         AccountManager account = AccountManager.Instance;
-        if (account == null || !account.IsLoggedIn)
+        PlayerDataManager playerData = PlayerDataManager.Instance;
+        if (account == null || !account.IsLoggedIn || playerData == null || !playerData.IsLoaded)
         {
-            Debug.LogWarning("로그인한 계정이 없어 LoginScene을 엽니다.");
+            Debug.LogWarning("로그인하지 않았거나 진행 데이터를 받지 않아 LoginScene을 엽니다.");
             SceneManager.LoadScene(LoginSceneName);
 
             // 씬이 바뀌기 전까지 다른 컴포넌트가 읽을 수 있게 레벨 0으로 만든다.
@@ -43,8 +44,8 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             return;
         }
 
-        // 로그인한 계정의 이메일로 레벨 저장소를 만든다.
-        _repository = new PlayerPrefsUpgradeRepository(account.Email);
+        // 로그인할 때 서버에서 받아 둔 진행 데이터 저장소를 쓴다.
+        _repository = playerData.UpgradeRepository;
 
         // 표의 줄마다 저장된 레벨의 업그레이드를 만든다.
         _upgrades = CreateUpgrades(_specTable, _repository);
