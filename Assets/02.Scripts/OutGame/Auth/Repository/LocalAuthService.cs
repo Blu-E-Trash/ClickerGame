@@ -4,6 +4,7 @@ using UnityEngine;
 
 // 계정을 이 기기의 PlayerPrefs에 이메일마다 비밀번호 해시로 저장하고, 그것으로 가입과 로그인을 처리하는 일반 클래스.
 // 기기 안에서 바로 결과를 알 수 있으므로 UniTask.FromResult로 이미 끝난 작업을 돌려준다.
+// 서버 토큰을 만들지 않으므로, 이 서비스로는 서버 진행 데이터를 쓰는 게임에 들어갈 수 없다(연습용으로 남겨 둔다).
 public class LocalAuthService : IAuthService
 {
     private const string KeyPrefix = "Auth_";
@@ -35,7 +36,7 @@ public class LocalAuthService : IAuthService
         PlayerPrefs.Save();
 
         // 가입 성공을 알린다.
-        return UniTask.FromResult(new AuthResult(true, null));
+        return UniTask.FromResult(new AuthResult(true, null, account.Email));
     }
 
     public UniTask<AuthResult> SignIn(Account account)
@@ -66,7 +67,7 @@ public class LocalAuthService : IAuthService
         }
 
         // 로그인 성공을 알린다.
-        return UniTask.FromResult(new AuthResult(true, null));
+        return UniTask.FromResult(new AuthResult(true, null, account.Email));
     }
 
     public void SignOut()

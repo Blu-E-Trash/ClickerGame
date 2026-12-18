@@ -43,8 +43,16 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     // onRetry(몇 번째 재시도, 최대 재시도 횟수, 기다릴 초)는 다시 해 보기 전에 불린다. 끝내 받지 못하면 false를 돌려준다.
     public async UniTask<bool> TryLoadAsync(Action<int, int, float> onRetry)
     {
+        // 로그인하지 않았으면 누구의 진행 데이터인지 알 수 없다.
+        AccountManager account = AccountManager.Instance;
+        if (account == null || !account.IsLoggedIn)
+        {
+            Debug.LogWarning("로그인하지 않아 진행 데이터를 불러올 수 없습니다.");
+            return false;
+        }
+
         CancellationToken cancellationToken = destroyCancellationToken;
-        ServerPlayerDataRepository repository = new ServerPlayerDataRepository();
+        ServerPlayerDataRepository repository = new ServerPlayerDataRepository(account.AccessToken);
 
         for (int retry = 0; ; retry++)
         {

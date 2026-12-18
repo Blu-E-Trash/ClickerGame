@@ -11,16 +11,30 @@ public class ServerPlayerDataRepository : ICurrencyRepository, IUpgradeRepositor
 {
     private const string PlayerPath = "/player";
 
+    // 로그인한 계정의 토큰. 서버는 이 토큰으로 계정을 찾아 그 계정의 데이터만 읽고 쓴다.
+    private readonly string _accessToken;
+
     private PlayerData _data = new PlayerData();
 
     // 값이 바뀔 때마다 호출된다. 인자가 true면 바로 저장해야 하는 중요한 변경(젬, 업그레이드)이다.
     public event Action<bool> OnChanged;
 
+    public ServerPlayerDataRepository(string accessToken)
+    {
+        // 토큰이 없으면 서버가 누구의 데이터인지 알 수 없다.
+        if (string.IsNullOrEmpty(accessToken))
+        {
+            throw new ArgumentException("로그인 토큰이 없습니다.", nameof(accessToken));
+        }
+
+        _accessToken = accessToken;
+    }
+
     // 서버에 저장한 진행 데이터를 받아 메모리에 담는다.
     public async UniTask<PlayerDataLoadStatus> LoadAsync(CancellationToken cancellationToken)
     {
         // 서버에 저장한 진행 데이터를 읽는다.
-        ServerResponse response = await ServerApi.GetAsync(PlayerPath, cancellationToken);
+        ServerResponse response = await ServerApi.GetAsync(PlayerPath, cancellationToken, _accessToken);
 
         // 실패했으면 다시 해 볼 수 있는 실패인지 함께 돌려준다.
         if (!response.IsSuccess)
@@ -50,7 +64,7 @@ public class ServerPlayerDataRepository : ICurrencyRepository, IUpgradeRepositor
     public async UniTask<bool> SaveAsync(CancellationToken cancellationToken)
     {
         string json = JsonConvert.SerializeObject(_data);
-        ServerResponse response = await ServerApi.PostAsync(PlayerPath, json, cancellationToken);
+        ServerResponse response = await ServerApi.PostAsync(PlayerPath, json, cancellationToken, _accessToken);
         if (!response.IsSuccess)
         {
             Debug.LogWarning($"진행 데이터를 저장하지 못했습니다. ({response.StatusCode})");

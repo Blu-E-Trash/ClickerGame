@@ -19,14 +19,15 @@ public static class ServerApi
 
     // GetAsync("/tables/attendance_reward")처럼 경로만 보내는 GET 요청.
     // cancellationToken이 취소되면(예: 부른 오브젝트가 사라지면) 기다리기를 멈추고 OperationCanceledException을 던진다.
-    public static UniTask<ServerResponse> GetAsync(string path, CancellationToken cancellationToken = default)
+    // accessToken을 넘기면 로그인한 계정의 요청으로 보낸다. 출석 보상표·가입·로그인처럼 필요 없는 요청은 비워 둔다.
+    public static UniTask<ServerResponse> GetAsync(string path, CancellationToken cancellationToken = default, string accessToken = null)
     {
         // 주소로 GET 요청을 만들어 보낸다.
-        return SendAsync(UnityWebRequest.Get(BaseUrl + path), path, cancellationToken);
+        return SendAsync(UnityWebRequest.Get(BaseUrl + path), path, cancellationToken, accessToken);
     }
 
     // GetAsync("/calc/add", parameters) → /calc/add?a=1&b=2처럼 쿼리 매개변수를 붙여 보내는 GET 요청.
-    public static UniTask<ServerResponse> GetAsync(string path, Dictionary<string, string> parameters, CancellationToken cancellationToken = default)
+    public static UniTask<ServerResponse> GetAsync(string path, Dictionary<string, string> parameters, CancellationToken cancellationToken = default, string accessToken = null)
     {
         // 경로 뒤에 이름=값을 붙인다. 첫 값 앞에는 ?, 그다음부터는 &로 잇는다.
         StringBuilder builder = new StringBuilder(path);
@@ -41,23 +42,29 @@ public static class ServerApi
         }
 
         // 완성한 경로로 위의 GetAsync를 부른다. 요청은 한 번만 나간다.
-        return GetAsync(builder.ToString(), cancellationToken);
+        return GetAsync(builder.ToString(), cancellationToken, accessToken);
     }
 
     // JSON 본문을 실어 POST 요청을 보낸다. PostAsync("/auth/register", json)처럼 부른다.
-    public static UniTask<ServerResponse> PostAsync(string path, string json, CancellationToken cancellationToken = default)
+    public static UniTask<ServerResponse> PostAsync(string path, string json, CancellationToken cancellationToken = default, string accessToken = null)
     {
         // 셋째 값으로 본문이 JSON이라고 알린다.
-        return SendAsync(UnityWebRequest.Post(BaseUrl + path, json, JsonContentType), path, cancellationToken);
+        return SendAsync(UnityWebRequest.Post(BaseUrl + path, json, JsonContentType), path, cancellationToken, accessToken);
     }
 
     // 만든 요청을 보내고, 답이 오면 상태 코드와 본문을 돌려준다. 실패해도 상태 코드와 본문을 돌려준다.
-    private static async UniTask<ServerResponse> SendAsync(UnityWebRequest request, string path, CancellationToken cancellationToken)
+    private static async UniTask<ServerResponse> SendAsync(UnityWebRequest request, string path, CancellationToken cancellationToken, string accessToken)
     {
         // using이 끝나면 요청이 잡고 있던 메모리를 돌려준다.
         using (request)
         {
             request.timeout = TimeoutSeconds;
+
+            // 토큰이 있으면 「Authorization: Bearer 토큰」 헤더에 담는다. 헤더는 보내기 전에 넣어야 한다.
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                request.SetRequestHeader("Authorization", "Bearer " + accessToken);
+            }
 
             try
             {
