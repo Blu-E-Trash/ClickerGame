@@ -2,13 +2,17 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 
-// 다섯 종류의 업그레이드를 만들어 들고, 레벨 올리기를 맡는 싱글톤 클래스.
+// 서버에서 받은 기획 값으로 다섯 종류의 업그레이드를 만들어 들고, 레벨 올리기를 맡는 싱글톤 클래스.
 public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 {
     private const string LoginSceneName = "LoginScene";
 
-    [SerializeField] private UpgradeSpecTableSO _specTable;
+    // 로그인 없이 GameScene을 바로 플레이해 LoginScene으로 넘어가는 동안 화면이 깨지지 않게 쓰는 기본값.
+    // 실제 게임에서는 서버(Supabase upgrade_specs)에서 받은 기획 값을 쓴다.
+    [FormerlySerializedAs("_specTable")]
+    [SerializeField] private UpgradeSpecTableSO _fallbackSpecTable;
 
     private Upgrade[] _upgrades;
 
@@ -40,15 +44,15 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             SceneManager.LoadScene(LoginSceneName);
 
             // 씬이 바뀌기 전까지 다른 컴포넌트가 읽을 수 있게 레벨 0으로 만든다.
-            _upgrades = CreateUpgrades(_specTable, null);
+            _upgrades = CreateUpgrades(_fallbackSpecTable != null ? _fallbackSpecTable.Specs : null, null);
             return;
         }
 
         // 로그인할 때 서버에서 받아 둔 진행 데이터 저장소를 쓴다.
         _repository = playerData.UpgradeRepository;
 
-        // 표의 줄마다 저장된 레벨의 업그레이드를 만든다.
-        _upgrades = CreateUpgrades(_specTable, _repository);
+        // 서버에서 받은 기획 값의 줄마다 저장된 레벨의 업그레이드를 만든다.
+        _upgrades = CreateUpgrades(playerData.UpgradeSpecs, _repository);
     }
 
     public IReadOnlyUpgrade Get(UpgradeType type)
@@ -74,21 +78,21 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         return true;
     }
 
-    private static Upgrade[] CreateUpgrades(UpgradeSpecTableSO table, IUpgradeRepository repository)
+    private static Upgrade[] CreateUpgrades(IReadOnlyList<UpgradeSpec> specs, IUpgradeRepository repository)
     {
-        // 표가 없으면 만들 수 없다.
-        if (table == null)
+        // 기획 값이 없으면 만들 수 없다.
+        if (specs == null)
         {
-            throw new InvalidOperationException("UpgradeSpecTableSO가 연결되지 않았습니다.");
+            throw new InvalidOperationException("업그레이드 기획 값이 없습니다.");
         }
 
         // 표의 줄마다 저장된 레벨의 업그레이드를 종류 칸에 넣으며 겹친 종류를 모은다.
         Upgrade[] upgrades = new Upgrade[Enum.GetValues(typeof(UpgradeType)).Length];
         List<string> duplicated = new List<string>();
-        for (int i = 0; i < table.Specs.Count; i++)
+        for (int i = 0; i < specs.Count; i++)
         {
             // 저장된 레벨을 불러와 0부터 최대 레벨 사이로 자른다. 저장소가 없으면 0이다.
-            UpgradeSpec spec = table.Specs[i];
+            UpgradeSpec spec = specs[i];
             int saved = repository != null ? repository.LoadLevel(spec.Type) : 0;
             int level = Math.Clamp(saved, 0, Math.Max(0, spec.MaxLevel));
 
@@ -117,7 +121,7 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         if (missing.Count > 0 || duplicated.Count > 0)
         {
             throw new InvalidOperationException(
-                $"업그레이드 표에는 다섯 종류가 한 번씩 있어야 합니다. 빠진 종류: [{string.Join(", ", missing)}], 겹친 종류: [{string.Join(", ", duplicated)}]");
+                $"업그레이드 기획 값에는 다섯 종류가 한 번씩 있어야 합니다. 빠진 종류: [{string.Join(", ", missing)}], 겹친 종류: [{string.Join(", ", duplicated)}]");
         }
 
         return upgrades;

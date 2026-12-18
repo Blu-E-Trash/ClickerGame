@@ -1,9 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
-// 진행 데이터 저장소를 씬이 바뀌어도 들고 있으며, 불러오기 재시도와 자동 저장 시점을 맡는 싱글톤 클래스.
+// 진행 데이터 저장소와 서버에서 받은 업그레이드 기획 값을 씬이 바뀌어도 들고 있으며, 불러오기 재시도와 자동 저장 시점을 맡는 싱글톤 클래스.
 public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
 {
     [Header("저장")]
@@ -23,8 +24,11 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     private ServerPlayerDataRepository _repository;
     private PlayerDataSaveScheduler _saveScheduler;
 
-    // 진행 데이터를 불러왔는지. 불러오기 전에는 두 저장소가 null이다.
-    public bool IsLoaded => _repository != null;
+    // 진행 데이터와 업그레이드 기획 값을 모두 불러왔는지. 불러오기 전에는 두 저장소가 null이다.
+    public bool IsLoaded => _repository != null && UpgradeSpecs != null;
+
+    // 서버(Supabase upgrade_specs)에서 받은 업그레이드 기획 값. 불러오기 전에는 null이다.
+    public IReadOnlyList<UpgradeSpec> UpgradeSpecs { get; private set; }
 
     public ICurrencyRepository CurrencyRepository => _repository;
 
@@ -39,7 +43,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
         DontDestroyOnLoad(gameObject);
     }
 
-    // 서버에서 진행 데이터를 받는다. 서버에 닿지 못하면 정한 시간만큼 기다리며 다시 해 본다.
+    // 서버에서 업그레이드 기획 값과 진행 데이터를 차례로 받는다. 서버에 닿지 못하면 정한 시간만큼 기다리며 다시 해 본다.
     // onRetry(몇 번째 재시도, 최대 재시도 횟수, 기다릴 초)는 다시 해 보기 전에 불린다. 끝내 받지 못하면 false를 돌려준다.
     public async UniTask<bool> TryLoadAsync(Action<int, int, float> onRetry)
     {
@@ -52,14 +56,25 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
         }
 
         CancellationToken cancellationToken = destroyCancellationToken;
+        ServerUpgradeSpecSource specSource = new ServerUpgradeSpecSource();
         ServerPlayerDataRepository repository = new ServerPlayerDataRepository(account.AccessToken);
 
         for (int retry = 0; ; retry++)
         {
-            // 진행 데이터를 받는다. 받았으면 저장소를 바꿔 끼우고 끝낸다.
-            PlayerDataLoadStatus status = await repository.LoadAsync(cancellationToken);
+            // 1. 업그레이드 기획 값을 받는다. 앞 시도에서 받았으면 다시 받지 않는다.
+            PlayerDataLoadStatus status = specSource.Specs != null
+                ? PlayerDataLoadStatus.Success
+                : await specSource.LoadAsync(cancellationToken);
+
+            // 2. 진행 데이터를 받는다. 둘 다 받았으면 바꿔 끼우고 끝낸다.
             if (status == PlayerDataLoadStatus.Success)
             {
+                status = await repository.LoadAsync(cancellationToken);
+            }
+
+            if (status == PlayerDataLoadStatus.Success)
+            {
+                UpgradeSpecs = specSource.Specs;
                 UseRepository(repository);
                 return true;
             }
