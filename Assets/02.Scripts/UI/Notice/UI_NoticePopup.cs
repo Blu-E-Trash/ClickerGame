@@ -1,11 +1,10 @@
-using System;
 using System.Collections.Generic;
-using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 공지사항 목록 창. 열 때마다 Supabase에서 공지를 받아 한 줄씩 보이고, 받지 못하면 안내 글을 보인다.
+// 공지사항 목록 창. NoticeManager가 받아 둔 공지를 바로 보이고, 새로 받으면 그 자리에서 다시 그린다.
+// 한 번도 받지 못했으면 「불러오는 중」이나 「공지를 불러오지 못했습니다.」를 보인다.
 public class UI_NoticePopup : MonoBehaviour
 {
     private const string LoadingMessage = "공지를 불러오는 중…";
@@ -21,8 +20,10 @@ public class UI_NoticePopup : MonoBehaviour
 
     private readonly List<UI_NoticeItem> _items = new List<UI_NoticeItem>();
 
-    // 여러 번 열어도 마지막 불러오기 결과만 그리도록 센다.
-    private int _loadVersion;
+    // 지금 그려 둔 목록. 같은 목록이면 다시 만들지 않는다.
+    private IReadOnlyList<Notice> _renderedNotices;
+
+    private NoticeManager _noticeManager;
 
     private void Awake()
     {
@@ -34,12 +35,35 @@ public class UI_NoticePopup : MonoBehaviour
         _closeButton.onClick.RemoveListener(Close);
     }
 
-    // 창을 열고 공지를 새로 받는다.
+    private void OnEnable()
+    {
+        // 창이 열려 있는 동안만 새 공지 알림을 받는다.
+        _noticeManager = NoticeManager.EnsureExists();
+        _noticeManager.OnNoticesChanged += OnNoticesChanged;
+        Render();
+    }
+
+    private void OnDisable()
+    {
+        if (_noticeManager != null)
+        {
+            _noticeManager.OnNoticesChanged -= OnNoticesChanged;
+        }
+    }
+
+    // 창을 연다. 받아 둔 목록이 없고 받는 중도 아니면 지금 받는다.
     public void Open()
     {
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
-        LoadAsync().Forget();
+
+        if (!_noticeManager.Board.HasLoaded && !_noticeManager.IsLoading)
+        {
+            _noticeManager.RequestRefresh();
+        }
+
+        Render();
+        _noticeManager.MarkAllSeen();
     }
 
     public void Close()
@@ -51,57 +75,49 @@ public class UI_NoticePopup : MonoBehaviour
         }
     }
 
-    private async UniTaskVoid LoadAsync()
+    private void OnNoticesChanged()
     {
-        int version = ++_loadVersion;
+        // 열려 있는 동안 새로 받으면 다시 그리고, 본 것으로 한다.
+        Render();
+        _noticeManager.MarkAllSeen();
+    }
 
-        // 앞 목록을 지우고 불러오는 중이라고 알린다.
+    private void Render()
+    {
+        NoticeBoard board = _noticeManager.Board;
+
+        // 한 번도 받지 못했으면 받는 중인지, 실패했는지 알린다.
+        if (!board.HasLoaded)
+        {
+            ClearItems();
+            ShowMessage(_noticeManager.LastLoadFailed && !_noticeManager.IsLoading ? LoadFailedMessage : LoadingMessage);
+            return;
+        }
+
+        // 같은 목록이면 다시 만들지 않는다.
+        if (ReferenceEquals(_renderedNotices, board.Notices))
+        {
+            return;
+        }
+
         ClearItems();
-        ShowMessage(LoadingMessage);
+        _renderedNotices = board.Notices;
 
-        List<Notice> notices;
-        try
-        {
-            notices = await SupabaseNoticeSource.LoadAsync();
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        catch (Exception exception)
-        {
-            // .env가 없거나, 인터넷이 끊겼거나, Supabase가 거절하면 여기로 온다.
-            Debug.LogWarning($"공지를 불러오지 못했습니다: {exception.Message}");
-            if (this != null && version == _loadVersion)
-            {
-                ShowMessage(LoadFailedMessage);
-            }
-
-            return;
-        }
-
-        // 기다리는 사이 창이 사라졌거나 다시 열렸으면 그리지 않는다.
-        if (this == null || version != _loadVersion)
-        {
-            return;
-        }
-
-        if (notices.Count == 0)
+        if (board.Notices.Count == 0)
         {
             ShowMessage(EmptyMessage);
             return;
         }
 
-        // 공지를 한 줄씩 만든다.
+        // 공지를 한 줄씩 만들고 맨 위부터 보이게 한다.
         _errorText.gameObject.SetActive(false);
-        foreach (Notice notice in notices)
+        foreach (Notice notice in board.Notices)
         {
             UI_NoticeItem item = Instantiate(_itemPrefab, _content);
             item.Bind(notice, OnItemClicked);
             _items.Add(item);
         }
 
-        // 맨 위부터 보이게 한다.
         _content.anchoredPosition = Vector2.zero;
     }
 
@@ -129,5 +145,6 @@ public class UI_NoticePopup : MonoBehaviour
         }
 
         _items.Clear();
+        _renderedNotices = null;
     }
 }
