@@ -84,3 +84,6 @@ crashlytics-build.properties
 !Tools/Lint/Lint.csproj
 Tools/Lint/bin/
 Tools/Lint/obj/
+
+# Supabase 주소와 키 (Unity에서 Supabase에 바로 접속할 때 쓴다)
+.env
